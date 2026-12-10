@@ -15,13 +15,15 @@ TODO (занятие 1): перенести сюда логику из notebooks
 
 from __future__ import annotations
 
+import argparse
 import platform
 import subprocess
 
+import yaml
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 
-from src.config import load_params
+from src.config import load_params, resolve
 from src.logging_setup import setup_logging
 
 log = setup_logging()
@@ -54,7 +56,68 @@ def git_sha() -> str:
         return "unknown"
 
 
+def data_md5(path: str = "data/raw/churn.csv") -> str:
+    try:
+        with open(resolve("dvc.lock"), encoding="utf-8") as f:
+            lock = yaml.safe_load(f)
+        for out in lock["stages"]["generate"]["outs"]:
+            if out["path"] == path:
+                return out["md5"]
+    except Exception:
+        pass
+    return "unknown"
+
+
+def log_to_mlflow(params, pipe, metrics, input_example, y_val, y_pred_proba, y_pred) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import mlflow
+    import mlflow.sklearn
+    from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay
+
+    cfg = params["mlflow"]
+    mlflow.set_tracking_uri(cfg["tracking_uri"])
+    mlflow.set_experiment(cfg["experiment_name"])
+
+    name = params["train"]["model"]
+    with mlflow.start_run():
+        mlflow.log_params(
+            {
+                "model": name,
+                "seed": params["seed"],
+                "threshold": params["evaluate"]["threshold"],
+            }
+        )
+        mlflow.log_params({f"{name}.{k}": v for k, v in params["train"][name].items()})
+        mlflow.log_metrics(metrics)
+        mlflow.set_tag("git_sha", git_sha())
+        mlflow.set_tag("data_md5", data_md5())
+        mlflow.log_artifact(str(resolve("params.yaml")))
+
+        roc_path = resolve("reports/roc_curve.png")
+        fig, ax = plt.subplots(figsize=(5, 5))
+        RocCurveDisplay.from_predictions(y_val, y_pred_proba, ax=ax)
+        fig.savefig(roc_path, dpi=100, bbox_inches="tight")
+        mlflow.log_artifact(str(roc_path))
+        plt.close(fig)
+
+        cm_path = resolve("reports/confusion_matrix.png")
+        fig, ax = plt.subplots(figsize=(5, 5))
+        ConfusionMatrixDisplay.from_predictions(y_val, y_pred, ax=ax)
+        fig.savefig(cm_path, dpi=100, bbox_inches="tight")
+        mlflow.log_artifact(str(cm_path))
+        plt.close(fig)
+
+        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-mlflow", action="store_true")
+    args = parser.parse_args()
+
     params = load_params()
 
     # Импорты
@@ -159,6 +222,10 @@ def main() -> None:
         f.write("\n")
 
     log.info(f"Паспорт модели сохранён в {meta_path}")
+
+    if params.get("mlflow", {}).get("enabled") and not args.no_mlflow:
+        log_to_mlflow(params, pipe, metrics, train_df[cols].head(5), y_val, y_pred_proba, y_pred)
+        log.info("Прогон залогирован в MLflow")
 
 
 if __name__ == "__main__":

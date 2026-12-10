@@ -39,7 +39,7 @@ stages:
       - reports/validation.json:
           cache: false
   train:
-    cmd: python -m src.train
+    cmd: python -m src.train --no-mlflow
     deps:
       - src/train.py
       - src/features.py

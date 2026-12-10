@@ -29,10 +29,10 @@ features:
 
 # Занятие 3: гиперпараметры модели
 train:
-  model: random_forest
+  model: logreg
   logreg:
     max_iter: 1000
-    C: 1.0
+    C: 0.05
   random_forest:
     n_estimators: 200
     max_depth: 12
@@ -44,7 +44,7 @@ train:
 
 # Занятие 3: eval
 evaluate:
-  threshold: 0.5
+  threshold: 0.241
   min_roc_auc: 0.75
 
 # Занятие 5: валидация данных
@@ -52,3 +52,9 @@ validate:
   min_rows: 5000
   max_missing_share: 0.05
   target_rate: [0.05, 0.60]
+
+mlflow:
+  enabled: true
+  tracking_uri: http://localhost:5001
+  experiment_name: churn
+  registered_model_name: churn-classifier
