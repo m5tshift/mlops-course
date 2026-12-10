@@ -29,13 +29,13 @@ features:
 
 # Занятие 3: гиперпараметры модели
 train:
-  model: gradient_boosting
+  model: random_forest
   logreg:
     max_iter: 1000
     C: 1.0
   random_forest:
-    n_estimators: 100
-    max_depth: 10
+    n_estimators: 200
+    max_depth: 12
     min_samples_leaf: 3
   gradient_boosting:
     n_estimators: 200
