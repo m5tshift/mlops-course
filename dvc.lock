@@ -3,6 +3,10 @@ stages:
   generate:
     cmd: python -m src.data.generate
     deps:
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/data/generate.py
       hash: md5
       md5: e65e0f35dfe3337d773ba76e594bf3bd
@@ -10,6 +14,7 @@ stages:
     params:
       params.yaml:
         data.n_samples: 20000
+        data.raw_path: data/raw/churn.csv
         seed: 42
     outs:
     - path: data/raw/churn.csv
@@ -23,12 +28,18 @@ stages:
       hash: md5
       md5: a0038705ffe95c3e1856f5f58bb0cbff
       size: 1408863
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/data/prepare.py
       hash: md5
       md5: 2633f8873745868d867b764e57d9583f
       size: 2965
     params:
       params.yaml:
+        data.processed_dir: data/processed
+        data.raw_path: data/raw/churn.csv
         data.test_size: 0.2
         data.val_size: 0.1
         seed: 42
@@ -56,6 +67,14 @@ stages:
       hash: md5
       md5: 5e51e04b8dbda78562658ab3d8ca8114
       size: 141025
+    - path: reports/validation.json
+      hash: md5
+      md5: 7716eeeab90f9c2b29bcb2476a9a7ccf
+      size: 178
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/features.py
       hash: md5
       md5: a4edacd1ea2cfc4e56ade19f13413cfe
@@ -66,6 +85,8 @@ stages:
       size: 5543
     params:
       params.yaml:
+        data.processed_dir: data/processed
+        evaluate.threshold: 0.5
         features:
           numeric:
           - tenure_months
@@ -101,7 +122,7 @@ stages:
       size: 5674
     - path: models/model_meta.json
       hash: md5
-      md5: cabf1faa774f3cdead35ac4dd1a0d0d4
+      md5: 93641a7f6eee2b9a0d6d47269d40c1af
       size: 430
     - path: reports/train_metrics.json
       hash: md5
@@ -118,17 +139,69 @@ stages:
       hash: md5
       md5: 0a35358f4dcf43ce602a384cff486ed1
       size: 5674
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
     - path: src/evaluate.py
       hash: md5
-      md5: d4cc925401b79d34751ec16eb86fc4cd
-      size: 3061
+      md5: 48b7f74f897da58b3cdb9ac5fa69016f
+      size: 3524
     params:
       params.yaml:
+        data.processed_dir: data/processed
         evaluate:
           threshold: 0.5
           min_roc_auc: 0.75
+        features:
+          numeric:
+          - tenure_months
+          - monthly_charges
+          - total_charges
+          - num_support_calls
+          - avg_monthly_gb
+          categorical:
+          - contract_type
+          - internet_service
+          - payment_method
+          binary:
+          - has_tech_support
+          - is_senior
     outs:
     - path: reports/eval_metrics.json
       hash: md5
       md5: 0ebf5bebaf1e8e861dd4058780f2f30e
       size: 115
+    - path: reports/roc.json
+      hash: md5
+      md5: 540016ff443e81600da7787cb69f0c5e
+      size: 14553
+  validate:
+    cmd: python -m src.data.validate
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 49b63665b5a47b55be26ddff6cc4f5be
+      size: 987187
+    - path: src/config.py
+      hash: md5
+      md5: 2f32acccd687c1c173f377f9cb336102
+      size: 1513
+    - path: src/data/validate.py
+      hash: md5
+      md5: b5c6cb02c6097f87f4169ba4058fefbe
+      size: 1991
+    params:
+      params.yaml:
+        data.processed_dir: data/processed
+        validate:
+          min_rows: 5000
+          max_missing_share: 0.05
+          target_rate:
+          - 0.05
+          - 0.6
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 7716eeeab90f9c2b29bcb2476a9a7ccf
+      size: 178

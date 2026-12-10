@@ -22,6 +22,7 @@ htmlcov/
 !/reports/.gitkeep
 !/reports/*.json
 !/reports/*.md
+dvc_plots/
 
 # MLflow локальный бэкенд
 mlruns/

@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "rows": 14000,
+  "passed": [
+    "min_rows",
+    "max_missing_share",
+    "target_rate",
+    "no_duplicate_customers",
+    "tenure_range"
+  ],
+  "failed": []
+}

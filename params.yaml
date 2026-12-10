@@ -46,3 +46,9 @@ train:
 evaluate:
   threshold: 0.5
   min_roc_auc: 0.75
+
+# Занятие 5: валидация данных
+validate:
+  min_rows: 5000
+  max_missing_share: 0.05
+  target_rate: [0.05, 0.60]
