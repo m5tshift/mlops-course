@@ -17,7 +17,7 @@ import sys
 
 import joblib
 import pandas as pd
-from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score
+from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score, roc_curve
 
 from src.config import TARGET, feature_columns, load_params, resolve
 from src.logging_setup import setup_logging
@@ -63,6 +63,17 @@ def main() -> None:
         json.dump(metrics, f, indent=2)
         f.write("\n")
     log.info(f"Метрики сохранены в {metrics_path}")
+
+    # 3б. Точки ROC-кривой для dvc plots
+    fpr, tpr, _ = roc_curve(y_test, proba)
+    step = max(1, len(fpr) // 200)
+    points = [{"fpr": float(a), "tpr": float(b)} for a, b in zip(fpr[::step], tpr[::step])]
+
+    roc_path = resolve("reports/roc.json")
+    with open(roc_path, "w", encoding="utf-8") as f:
+        json.dump(points, f, indent=2)
+        f.write("\n")
+    log.info(f"ROC-кривая сохранена в {roc_path}")
 
     # 4. Порог качества
     gate = e["min_roc_auc"]
