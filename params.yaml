@@ -29,7 +29,7 @@ features:
 
 # Занятие 3: гиперпараметры модели
 train:
-  model: logreg
+  model: gradient_boosting
   logreg:
     max_iter: 1000
     C: 1.0
@@ -39,7 +39,7 @@ train:
     min_samples_leaf: 3
   gradient_boosting:
     n_estimators: 100
-    learning_rate: 0.1
+    learning_rate: 0.05
     max_depth: 3
 
 # Занятие 3: eval
