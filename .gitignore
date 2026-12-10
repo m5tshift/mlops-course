@@ -22,6 +22,7 @@ htmlcov/
 !/reports/.gitkeep
 !/reports/*.json
 !/reports/*.md
+!/reports/mlflow_compare.png
 dvc_plots/
 
 # MLflow локальный бэкенд
