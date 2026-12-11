@@ -110,7 +110,12 @@ def log_to_mlflow(params, pipe, metrics, input_example, y_val, y_pred_proba, y_p
         mlflow.log_artifact(str(cm_path))
         plt.close(fig)
 
-        mlflow.sklearn.log_model(pipe, artifact_path="model", input_example=input_example)
+        mlflow.sklearn.log_model(
+            pipe,
+            artifact_path="model",
+            input_example=input_example,
+            registered_model_name=cfg["registered_model_name"],
+        )
 
 
 def main() -> None:
