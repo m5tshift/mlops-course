@@ -22,8 +22,10 @@ import subprocess
 import yaml
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
 
 from src.config import load_params, resolve
+from src.features import build_preprocessor
 from src.logging_setup import setup_logging
 
 log = setup_logging()
@@ -40,6 +42,15 @@ def build_model(params: dict):
         return RandomForestClassifier(random_state=seed, n_jobs=-1, **cfg)
     if name == "gradient_boosting":
         return GradientBoostingClassifier(random_state=seed, **cfg)
+
+
+def build_pipeline(params: dict) -> Pipeline:
+    return Pipeline(
+        [
+            ("preprocess", build_preprocessor(params)),
+            ("model", build_model(params)),
+        ]
+    )
 
 
 def git_sha() -> str:
@@ -133,10 +144,8 @@ def main() -> None:
     import numpy as np
     import pandas as pd
     from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score
-    from sklearn.pipeline import Pipeline
 
     from src.config import TARGET, feature_columns, resolve
-    from src.features import build_preprocessor
 
     # Страховка: глобальный генератор NumPy, если какая-то библиотека возьмёт его без random_state
     np.random.seed(params["seed"])
@@ -161,12 +170,7 @@ def main() -> None:
 
     # 3. Строим Pipeline (препроцессор + модель)
     log.info("Построение Pipeline...")
-    pipe = Pipeline(
-        [
-            ("preprocess", build_preprocessor(params)),
-            ("model", build_model(params)),
-        ]
-    )
+    pipe = build_pipeline(params)
 
     # 4. Обучаем
     log.info("Обучение...")
