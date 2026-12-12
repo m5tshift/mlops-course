@@ -1,5 +1,7 @@
 # Churn MLOps
 
+![CI](https://github.com/m5tshift/mlops-course/actions/workflows/ci.yml/badge.svg)
+
 Сквозной проект курса по [MLOps](https://github.com/alsu124/mlops-deploy-course):
 предсказание оттока клиентов телеком-оператора по табличным данным.
 Задача бинарной классификации — определить, уйдёт ли клиент.
@@ -112,6 +114,14 @@ pytest --cov=src --cov-report=term-missing
 - **CLI-обвязка `main()` и файловый I/O** (`generate.py`, `prepare.py`, `train.py`, `evaluate.py`, `validate.py`, `smoke_check.py`) проверяются сквозным запуском `dvc repro`, а юнит-тесты с моками чтения/записи CSV тестируют сами моки, а не логику.
 - **Визуализация и логирование в MLflow** (`log_to_mlflow`, сохранение графиков `matplotlib`) — интеграционный код; поломка в нём не влияет на математику модели и ловится при запуске трекинга.
 - **Загрузка из внешнего реестра** (`src/service/model_loader.py`) проверяется интеграционно с MLflow и сервисом FastAPI (занятие 10).
+
+## CI (09-ci-github-actions)
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) запускается на PR и push в `main`:
+- `quality` — `ruff check`, `ruff format --check`, `pytest --cov=src`.
+- `pipeline` — `generate --n 4000`, `prepare`, `train --no-mlflow`, `evaluate`, артефакт `reports/` и комментарий с метриками в PR.
+
+**Почему `pytest` в CI полезнее, чем в `pre-commit`:** CI нельзя обойти (`--no-verify`), он всегда запускается на чистой машине без локального мусора и не тормозит локальные коммиты.
 
 ## Что сделано
 
