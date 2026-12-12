@@ -120,6 +120,8 @@ pytest --cov=src --cov-report=term-missing
 [.github/workflows/ci.yml](.github/workflows/ci.yml) запускается на PR и push в `main`:
 - `quality` — `ruff check`, `ruff format --check`, `pytest --cov=src`.
 - `pipeline` — `generate --n 4000`, `prepare`, `train --no-mlflow`, `evaluate`, артефакт `reports/` и комментарий с метриками в PR.
+- Кэширование `pip`: первый прогон (CI #1) — 1m 32s, повторный с кэшем (CI #2) — 1m 23s.
+- Блокировка мержа при красном CI — [ci_blocked.png](reports/ci_blocked.png).
 
 **Почему `pytest` в CI полезнее, чем в `pre-commit`:** CI нельзя обойти (`--no-verify`), он всегда запускается на чистой машине без локального мусора и не тормозит локальные коммиты.
 

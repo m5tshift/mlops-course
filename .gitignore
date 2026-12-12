@@ -23,6 +23,7 @@ htmlcov/
 !/reports/*.json
 !/reports/*.md
 !/reports/mlflow_compare.png
+!/reports/ci_blocked.png
 dvc_plots/
 
 # MLflow локальный бэкенд
