@@ -45,7 +45,7 @@ train:
 # Занятие 3: eval
 evaluate:
   threshold: 0.241
-  min_roc_auc: 0.75
+  min_roc_auc: 0.99
 
 # Занятие 5: валидация данных
 validate:
