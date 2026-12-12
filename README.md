@@ -115,18 +115,13 @@ pytest --cov=src --cov-report=term-missing
 - **Визуализация и логирование в MLflow** (`log_to_mlflow`, сохранение графиков `matplotlib`) — интеграционный код; поломка в нём не влияет на математику модели и ловится при запуске трекинга.
 - **Загрузка из внешнего реестра** (`src/service/model_loader.py`) проверяется интеграционно с MLflow и сервисом FastAPI (занятие 10).
 
-## CI (GitHub Actions)
+## CI (09-ci-github-actions)
 
-Workflow [.github/workflows/ci.yml](.github/workflows/ci.yml) запускается на каждый Pull Request и push в `main` и состоит из двух параллельных job:
-- **`quality`** — `ruff check src tests`, `ruff format --check src tests`, `pytest --cov=src --cov-report=term-missing`.
-- **`pipeline`** — генерация 4000 строк, `prepare`, `train --no-mlflow`, `evaluate` (quality gate по `min_roc_auc`), загрузка артефакта `reports/` и публикация таблицы метрик комментарием в PR.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) запускается на PR и push в `main`:
+- `quality` — `ruff check`, `ruff format --check`, `pytest --cov=src`.
+- `pipeline` — `generate --n 4000`, `prepare`, `train --no-mlflow`, `evaluate`, артефакт `reports/` и комментарий с метриками в PR.
 
-### Почему `pytest` в CI полезнее, чем в `pre-commit`
-
-Хотя команда одна и та же, проверки решают разные задачи:
-1. **Невозможно обойти.** Локальный `pre-commit` можно отключить флагом `--no-verify` или вообще не установить на новой машине; CI при включённой защите `main` физически блокирует мерж.
-2. **Чистое окружение.** `pre-commit` запускается на машине разработчика, где лежат незакоммиченные файлы, кэш данных и лишние пакеты. CI запускается на чистой виртуальной машине строго из содержимого репозитория и сразу ловит забытые файлы или неуказанные зависимости.
-3. **Скорость локальной работы.** `pre-commit` должен отрабатывать за секунды, чтобы не мешать частым коммитам; в CI можно параллельно гонять полные тесты, покрытие и воспроизведение пайплайна.
+**Почему `pytest` в CI полезнее, чем в `pre-commit`:** CI нельзя обойти (`--no-verify`), он всегда запускается на чистой машине без локального мусора и не тормозит локальные коммиты.
 
 ## Что сделано
 
