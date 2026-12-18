@@ -148,6 +148,26 @@ pytest --cov=src --cov-report=term-missing
 - **`docker history`:** самый тяжёлый слой — `COPY /install /usr/local` (`271 МБ`), т.к. содержит нативные бинарные библиотеки `scipy`, `pandas`, `scikit-learn` и `numpy`.
 - **Скан Trivy (`HIGH,CRITICAL`):** `0 CRITICAL`; в Python — `2 HIGH` (`jaraco.context`, `wheel` из системного `pip`/`setuptools`, сервисом в рантайме не используются); в Debian 13.8 — `60 HIGH` (системные библиотеки базового образа, закрываются плановым обновлением digest).
 
+## Стенд docker-compose (12-compose-stack)
+
+Запуск: скопировать `.env.example` в `.env`, затем `make up` / `make down` (`down -v` удаляет тома). Сервисы: API (`:8000`), MLflow (`:5001`), MinIO (`:9000` / `:9001`), Postgres (`5432`, только внутри сети), `minio-init` (автосоздание бакета `mlflow`).
+
+```mermaid
+flowchart LR
+  Host["Хост / Клиент"] -->|:8000| API["api (FastAPI, 512M)"]
+  Host -->|:5001| MLflow["mlflow (512M)"]
+  Host -->|:9001| MinIO["minio (256M)"]
+  API -->|http://mlflow:5000| MLflow
+  API -.->|ro mount| Models[("./models")]
+  MLflow -->|postgresql://postgres:5432| PG["postgres (256M)"]
+  MLflow -->|http://minio:9000| MinIO
+  Init["minio-init (128M)"] -->|mc mb mlflow| MinIO
+  PG --> PGVol[("pgdata")]
+  MinIO --> MinVol[("miniodata")]
+```
+
+**Отказоустойчивость:** при `docker compose stop mlflow` сервис продолжает отвечать `200` на `/predict` (модель в памяти), а при `/reload` переключается на локальный фолбэк `local:logreg@ac1275e`; после возврата `mlflow` и `/reload` снова грузит `registry:churn-classifier@champion:v1`.
+
 ## Что сделано
 
 - Реализованы подготовка данных, заполнение пропусков и стратифицированное разбиение на train/val/test.

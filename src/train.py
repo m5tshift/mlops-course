@@ -16,6 +16,7 @@ TODO (занятие 1): перенести сюда логику из notebooks
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import subprocess
 
@@ -89,7 +90,8 @@ def log_to_mlflow(params, pipe, metrics, input_example, y_val, y_pred_proba, y_p
     from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay
 
     cfg = params["mlflow"]
-    mlflow.set_tracking_uri(cfg["tracking_uri"])
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI") or cfg["tracking_uri"]
+    mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(cfg["experiment_name"])
 
     name = params["train"]["model"]
