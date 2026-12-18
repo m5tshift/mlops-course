@@ -139,6 +139,15 @@ pytest --cov=src --cov-report=term-missing
 
 **Производительность (100 объектов):** 100 одиночных `POST /predict` — **0.453 с**, один `POST /predict/batch` на 100 записей — **0.011 с** (**42× быстрее**). Разница за счёт накладных расходов на 100 HTTP/JSON-обработок и сборок `DataFrame` против одного векторизованного расчёта.
 
+## Docker (11-docker)
+
+Сборка и запуск: `make docker-build`, `make docker-run` (монтирует `./models:/app/models:ro`, работает от `appuser`, пересборка после правки кода — ~0.4 с).
+
+- **Digest базового образа:** `python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34`. Размен: сборка полностью воспроизводима, но патчи безопасности ОС не приедут сами — digest нужно обновлять вручную или через Dependabot.
+- **Оптимизация:** контекст без `.dockerignore` — `1.3 ГБ` → с `.dockerignore` — `124 КБ`; `python:3.11-slim` + multi-stage + `docker/requirements-service.txt` — слой зависимостей `433 МБ` (content size `162 МБ`) → после удаления `tests/` и `__pycache__` — слой `271 МБ`, распакованный образ ~`401 МБ` (content size `118 МБ`).
+- **`docker history`:** самый тяжёлый слой — `COPY /install /usr/local` (`271 МБ`), т.к. содержит нативные бинарные библиотеки `scipy`, `pandas`, `scikit-learn` и `numpy`.
+- **Скан Trivy (`HIGH,CRITICAL`):** `0 CRITICAL`; в Python — `2 HIGH` (`jaraco.context`, `wheel` из системного `pip`/`setuptools`, сервисом в рантайме не используются); в Debian 13.8 — `60 HIGH` (системные библиотеки базового образа, закрываются плановым обновлением digest).
+
 ## Что сделано
 
 - Реализованы подготовка данных, заполнение пропусков и стратифицированное разбиение на train/val/test.

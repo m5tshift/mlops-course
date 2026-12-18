@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval pipeline leaderboard promote serve test lint
+.PHONY: help install check data prepare train eval pipeline leaderboard promote serve docker-build docker-run test lint
 
 PY := python
 
@@ -37,6 +37,12 @@ promote:         ## Сравнить кандидата с champion и выпо�
 
 serve:           ## Запустить инференс-сервис локально
 	uvicorn src.service.app:app --host 0.0.0.0 --port 8000 --reload
+
+docker-build:    ## Собрать Docker-образ сервиса
+	docker build -f docker/Dockerfile -t churn-service:local .
+
+docker-run:      ## Запустить контейнер с монтированием models/
+	docker run --rm -p 8000:8000 -v $(PWD)/models:/app/models:ro churn-service:local
 
 test:            ## Прогнать тесты
 	pytest
