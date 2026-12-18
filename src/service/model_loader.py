@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 
 import joblib
@@ -52,7 +53,8 @@ class ModelHolder:
         import mlflow
         from mlflow.tracking import MlflowClient
 
-        mlflow.set_tracking_uri(params["mlflow"]["tracking_uri"])
+        tracking_uri = os.getenv("MLFLOW_TRACKING_URI") or params["mlflow"]["tracking_uri"]
+        mlflow.set_tracking_uri(tracking_uri)
         name = params["mlflow"]["registered_model_name"]
         alias = params["service"]["model_alias"]
 
@@ -78,7 +80,8 @@ class ModelHolder:
             import mlflow
             import mlflow.sklearn
 
-            mlflow.set_tracking_uri(params["mlflow"]["tracking_uri"])
+            tracking_uri = os.getenv("MLFLOW_TRACKING_URI") or params["mlflow"]["tracking_uri"]
+            mlflow.set_tracking_uri(tracking_uri)
             name = params["mlflow"]["registered_model_name"]
             alias = params["service"]["model_alias"]
             model_uri = f"models:/{name}@{alias}"

@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval pipeline leaderboard promote serve docker-build docker-run test lint
+.PHONY: help install check data prepare train eval pipeline leaderboard promote serve docker-build docker-run up down test lint
 
 PY := python
 
@@ -43,6 +43,12 @@ docker-build:    ## Собрать Docker-образ сервиса
 
 docker-run:      ## Запустить контейнер с монтированием models/
 	docker run --rm -p 8000:8000 -v $(PWD)/models:/app/models:ro churn-service:local
+
+up:              ## Поднять локальный стенд (docker-compose)
+	docker compose -f docker/docker-compose.yml --env-file .env up -d
+
+down:            ## Погасить локальный стенд (тома сохраняются)
+	docker compose -f docker/docker-compose.yml --env-file .env down
 
 test:            ## Прогнать тесты
 	pytest
