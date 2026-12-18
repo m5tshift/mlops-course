@@ -125,6 +125,20 @@ pytest --cov=src --cov-report=term-missing
 
 **Почему `pytest` в CI полезнее, чем в `pre-commit`:** CI нельзя обойти (`--no-verify`), он всегда запускается на чистой машине без локального мусора и не тормозит локальные коммиты.
 
+## Инференс-сервис (10-fastapi-service)
+
+Запуск: `make serve` (Swagger UI — `http://localhost:8000/docs`). Каждый ответ содержит заголовок `X-Request-ID`.
+
+| Метод и путь | Назначение | Коды ответа |
+|---|---|---|
+| `GET /health` | Статус сервиса (`ok` / `degraded`), `model_loaded`, `model_version` | `200` |
+| `POST /predict` | Предсказание для одного клиента ([пример](examples/request.json)) → `churn_probability`, `churn`, `threshold`, `model_version` | `200`, `422`, `503` |
+| `POST /predict/batch` | Батч-предсказание (`items`, от 1 до 1000 клиентов) → `predictions`, `count` | `200`, `422`, `503` |
+| `POST /explain` | Топ-5 вкладов признаков (`top_features`, `method`: `linear_contribution` / `global_importance`) | `200`, `422`, `503` |
+| `POST /reload` | Перезагрузка модели из реестра/фолбэка без рестарта процесса | `200`, `503` |
+
+**Производительность (100 объектов):** 100 одиночных `POST /predict` — **0.453 с**, один `POST /predict/batch` на 100 записей — **0.011 с** (**42× быстрее**). Разница за счёт накладных расходов на 100 HTTP/JSON-обработок и сборок `DataFrame` против одного векторизованного расчёта.
+
 ## Что сделано
 
 - Реализованы подготовка данных, заполнение пропусков и стратифицированное разбиение на train/val/test.

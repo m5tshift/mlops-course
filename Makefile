@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval pipeline leaderboard promote test lint
+.PHONY: help install check data prepare train eval pipeline leaderboard promote serve test lint
 
 PY := python
 
@@ -34,6 +34,9 @@ leaderboard:     ## Собрать таблицу лидеров из MLflow
 
 promote:         ## Сравнить кандидата с champion и выполнить промоут
 	$(PY) scripts/promote.py
+
+serve:           ## Запустить инференс-сервис локально
+	uvicorn src.service.app:app --host 0.0.0.0 --port 8000 --reload
 
 test:            ## Прогнать тесты
 	pytest
