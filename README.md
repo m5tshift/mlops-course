@@ -132,6 +132,7 @@ pytest --cov=src --cov-report=term-missing
 | Метод и путь | Назначение | Коды ответа |
 |---|---|---|
 | `GET /health` | Статус сервиса (`ok` / `degraded`), `model_loaded`, `model_version` | `200` |
+| `GET /version` | Версия сервиса (`service_version`), `model_version` и детали (`git_sha`, источник) | `200` |
 | `POST /predict` | Предсказание для одного клиента ([пример](examples/request.json)) → `churn_probability`, `churn`, `threshold`, `model_version` | `200`, `422`, `503` |
 | `POST /predict/batch` | Батч-предсказание (`items`, от 1 до 1000 клиентов) → `predictions`, `count` | `200`, `422`, `503` |
 | `POST /explain` | Топ-5 вкладов признаков (`top_features`, `method`: `linear_contribution` / `global_importance`) | `200`, `422`, `503` |

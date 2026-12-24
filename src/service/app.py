@@ -22,6 +22,7 @@ from src.service.schemas import (
     HealthResponse,
     Prediction,
     ReloadResponse,
+    VersionResponse,
 )
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
@@ -65,7 +66,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Churn Prediction Service",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -96,6 +97,15 @@ def health() -> HealthResponse:
         status="ok" if holder.loaded else "degraded",
         model_loaded=holder.loaded,
         model_version=holder.version,
+    )
+
+
+@app.get("/version", response_model=VersionResponse, tags=["service"])
+def version() -> VersionResponse:
+    return VersionResponse(
+        service_version=app.version,
+        model_version=holder.version,
+        details=holder.get_version_details(),
     )
 
 
