@@ -37,6 +37,15 @@ def test_health_ok(client):
     assert body["model_version"] == "test:fixture"
 
 
+def test_version_endpoint(client):
+    resp = client.get("/version")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["service_version"] == "1.1.0"
+    assert body["model_version"] == "test:fixture"
+    assert "git_sha" in body["details"]
+
+
 def test_predict_returns_valid_probability(client):
     resp = client.post("/predict", json=VALID)
     assert resp.status_code == 200

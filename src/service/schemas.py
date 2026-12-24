@@ -79,3 +79,9 @@ class Explanation(BaseModel):
 class ReloadResponse(BaseModel):
     status: Literal["ok"]
     model_version: str
+
+
+class VersionResponse(BaseModel):
+    service_version: str
+    model_version: str
+    details: dict
