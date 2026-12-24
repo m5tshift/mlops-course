@@ -121,3 +121,14 @@ def test_reload_endpoint(client, monkeypatch):
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "model_version": "test:reloaded"}
     app_module.holder.version = "test:fixture"
+
+
+def test_metrics_endpoint_exposes_prometheus_metrics(client):
+    client.post("/predict", json=VALID)
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+    text = resp.text
+    assert "prediction_requests_total" in text
+    assert "prediction_latency_seconds" in text
+    assert "prediction_probability" in text
+    assert "model_loaded 1.0" in text
