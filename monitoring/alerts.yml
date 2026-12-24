@@ -1,0 +1,53 @@
+groups:
+  - name: churn-service
+    rules:
+      - alert: ServiceDown
+        expr: up{job="churn-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Инференс-сервис churn-api недоступен"
+          action: "Проверить docker compose ps / docker logs api и перезапустить контейнер"
+
+      - alert: ModelNotLoaded
+        expr: model_loaded == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Процесс жив, но модель не загружена"
+          action: "Проверить доступность MLflow Registry и наличие models/model.joblib, затем вызвать POST /reload"
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(prediction_latency_seconds_bucket[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency превысил 500 мс"
+          action: "Проверить размер батчей, загрузку CPU контейнера (docker stats) и логи запросов"
+
+      - alert: HighErrorRate
+        expr: >
+          sum(rate(prediction_requests_total{status="error"}[5m]))
+          / clamp_min(sum(rate(prediction_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Доля ошибок предсказания превысила 5% за 5 минут"
+          action: "Проверить статус модели (/health) и ошибки в логах api по X-Request-ID"
+
+      - alert: ErrorBudgetBurningFast
+        expr: >
+          (1 - (
+            sum(rate(prediction_latency_seconds_bucket{endpoint="predict",le="0.3"}[1h]))
+            / clamp_min(sum(rate(prediction_latency_seconds_count{endpoint="predict"}[1h])), 0.001)
+          )) > 0.01 * 14
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Бюджет ошибок SLO (300 мс) расходуется в 14 раз быстрее нормы"
+          action: "При таком темпе месячный бюджет кончится за 2 суток; проверить дашборд latency и приостановить релизы"

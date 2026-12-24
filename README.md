@@ -133,6 +133,7 @@ pytest --cov=src --cov-report=term-missing
 |---|---|---|
 | `GET /health` | Статус сервиса (`ok` / `degraded`), `model_loaded`, `model_version` | `200` |
 | `GET /version` | Версия сервиса (`service_version`), `model_version` и детали (`git_sha`, источник) | `200` |
+| `GET /metrics` | Метрики сервиса в формате Prometheus | `200` |
 | `POST /predict` | Предсказание для одного клиента ([пример](examples/request.json)) → `churn_probability`, `churn`, `threshold`, `model_version` | `200`, `422`, `503` |
 | `POST /predict/batch` | Батч-предсказание (`items`, от 1 до 1000 клиентов) → `predictions`, `count` | `200`, `422`, `503` |
 | `POST /explain` | Топ-5 вкладов признаков (`top_features`, `method`: `linear_contribution` / `global_importance`) | `200`, `422`, `503` |
@@ -181,6 +182,13 @@ docker run --rm -p 8000:8000 ghcr.io/m5tshift/mlops-course:1.0.0
 - **SemVer:** `MAJOR` — ломающее изменение API, `MINOR` — обратно совместимые возможности, `PATCH` — фиксы.
 - **Откат образа:** переключение на предыдущий тег.
 - **Если в проде образ `v1.2.0` и модель `v7`, а модель деградировала:** откатываем только модель в MLflow Registry. **Почему:** версия образа отвечает за код и контракт API и они исправны, а версия модели за качество предсказаний.
+
+## Мониторинг (14-service-monitoring)
+
+В `docker/docker-compose.yml` добавлены Prometheus (`:9090`) и Grafana (`:3000`, `admin`/`admin`) с автопровижинингом дашборда из 6 панелей (`monitoring/grafana/dashboards/churn-service.json`) и 5 правилами алертов (`monitoring/alerts.yml`).
+- Метрики `GET /metrics`: `prediction_requests_total`, `prediction_latency_seconds`, `prediction_probability`, `model_loaded`.
+- SLO, бюджет ошибок и регламент дежурного: [docs/slo.md](docs/slo.md), [docs/runbook.md](docs/runbook.md).
+- Нагрузочный эксперимент (одиночные vs батч по 100): у одиночных запросов p95 на 1 запрос ниже (~5 мс), но 100 штук суммарно занимают ~0.45 с; у батча по 100 latency одного запроса выше (~11 мс), зато пропускная способность в ~40× выше за счёт векторизации.
 
 ## Что сделано
 
