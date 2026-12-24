@@ -61,12 +61,12 @@ jobs:
           IMAGE=$(echo "${{ steps.meta.outputs.tags }}" | head -1)
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           docker run -d --name check -p 8000:8000 "$IMAGE"
+          trap 'docker logs check; docker rm -f check' EXIT
           for i in $(seq 1 20); do
             sleep 2
             curl -sf localhost:8000/health && break
           done
           curl -sf localhost:8000/health | grep -q '"model_loaded":true'
-          docker rm -f check
 
       - name: Проверить размер образа
         run: |
