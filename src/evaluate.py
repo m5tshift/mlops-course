@@ -75,13 +75,55 @@ def main() -> None:
         f.write("\n")
     log.info(f"ROC-кривая сохранена в {roc_path}")
 
-    # 4. Порог качества
+    # 3в. Качество по сегментам и отчёт reports/SEGMENTS.md
+    seg_df = test_df.copy()
+    seg_df["_proba"] = proba
+    seg_df["tenure_bin"] = pd.cut(
+        seg_df["tenure_months"],
+        bins=[0, 12, 36, 1000],
+        labels=["0-12 мес", "13-36 мес", "37+ мес"],
+    )
+
+    seg_rows: list[tuple[str, str, int, float, float]] = []
+    failed_segments: list[str] = []
+    seg_gate = float(e.get("min_roc_auc_segment", 0.70))
+
+    for col in ["contract_type", "internet_service", "tenure_bin"]:
+        for seg_name, group in seg_df.groupby(col, observed=False):
+            if group[TARGET].nunique() < 2:
+                continue
+            seg_auc = float(roc_auc_score(group[TARGET], group["_proba"]))
+            diff = seg_auc - metrics["roc_auc"]
+            seg_rows.append((col, str(seg_name), len(group), seg_auc, diff))
+            if len(group) > 200 and seg_auc < seg_gate:
+                failed_segments.append(f"{col}={seg_name} (n={len(group)}, ROC-AUC={seg_auc:.4f})")
+
+    seg_lines = [
+        "# Качество модели по сегментам (test)",
+        "",
+        f"Общий ROC-AUC на тесте: **{metrics['roc_auc']:.4f}** (порог по сегментам `> 200` строк: `{seg_gate:.2f}`).",
+        "",
+        "| Разбиение | Сегмент | Размер | ROC-AUC | Δ от общего |",
+        "|---|---|---:|---:|---:|",
+    ]
+    for col, seg_name, size, seg_auc, diff in seg_rows:
+        seg_lines.append(f"| `{col}` | `{seg_name}` | {size} | {seg_auc:.4f} | {diff:+.4f} |")
+
+    seg_path = resolve("reports/SEGMENTS.md")
+    seg_path.write_text("\n".join(seg_lines) + "\n", encoding="utf-8")
+    log.info(f"Отчёт по сегментам сохранён в {seg_path}")
+
+    # 4. Порог качества (общий и по сегментам)
     gate = e["min_roc_auc"]
     if metrics["roc_auc"] < gate:
         log.error("ROC-AUC %.4f ниже порога %.4f", metrics["roc_auc"], gate)
         sys.exit(1)
 
-    log.info(f"✅ ROC-AUC {metrics['roc_auc']:.4f} не ниже порога {gate}")
+    if failed_segments:
+        log.error("Сегменты ниже порога %.4f: %s", seg_gate, "; ".join(failed_segments))
+        sys.exit(1)
+
+    log.info(f"✅ ROC-AUC {metrics['roc_auc']:.4f} не ниже порога {gate} (все сегменты > 200 ≥ {seg_gate})")
 
 
 if __name__ == "__main__":
