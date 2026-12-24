@@ -190,6 +190,12 @@ docker run --rm -p 8000:8000 ghcr.io/m5tshift/mlops-course:1.0.0
 - SLO, бюджет ошибок и регламент дежурного: [docs/slo.md](docs/slo.md), [docs/runbook.md](docs/runbook.md).
 - Нагрузочный эксперимент (одиночные vs батч по 100): у одиночных запросов p95 на 1 запрос ниже (~5 мс), но 100 штук суммарно занимают ~0.45 с; у батча по 100 latency одного запроса выше (~11 мс), зато пропускная способность в ~40× выше за счёт векторизации.
 
+## Мониторинг данных и дрейф (15-data-drift)
+
+Запуск отчёта: `make drift` → `reports/drift.html` (для человека) и `reports/drift.json` (для автоматики).
+- На дрейфовых данных (`fresh.csv`, `n=5000`) Evidently выявил дрейф 4 колонок (`internet_service`, `monthly_charges`, `num_support_calls`, `total_charges`), ROC-AUC упал с `0.8075` до `0.7882`, медиана предсказаний сдвинулась с `0.1444` до `0.2688`. На `train` vs `val` дрейф не обнаружен (`0 / 11`).
+- В `src/evaluate.py` добавлен сегментный гейт (`min_roc_auc_segment: 0.70` для срезов `> 200` строк) и отчёт [reports/SEGMENTS.md](reports/SEGMENTS.md); подробности и таблица деградации — в [reports/DRIFT.md](reports/DRIFT.md), регламент реакции — в [docs/runbook.md](docs/runbook.md).
+
 ## Что сделано
 
 - Реализованы подготовка данных, заполнение пропусков и стратифицированное разбиение на train/val/test.

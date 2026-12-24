@@ -1,0 +1,11 @@
+{
+  "dataset_drift": false,
+  "share_of_drifted_columns": 0.3636,
+  "n_drifted_columns": 4,
+  "drifted_columns": [
+    "internet_service",
+    "monthly_charges",
+    "num_support_calls",
+    "total_charges"
+  ]
+}
